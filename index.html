@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake News Detector - Final Project</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* General Setup */
+        body { 
+            font-family: 'Roboto', sans-serif; 
+            margin: 0; 
+            padding: 0;
+            background-color: #f0f2f5; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        /* Main Container */
+        .container { 
+            width: 90%;
+            max-width: 1000px; 
+            padding: 40px; 
+            background: white; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+        }
+
+        /* Headers and Titles */
+        h1 { 
+            color: #1a1a1a; 
+            text-align: center; 
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+        .subtitle {
+            text-align: center;
+            color: #6c757d;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            font-weight: 300;
+        }
+
+        /* Input Area */
+        textarea { 
+            width: 100%; 
+            padding: 15px; 
+            margin-bottom: 25px; 
+            border: 2px solid #ced4da; 
+            border-radius: 8px; 
+            box-sizing: border-box; 
+            resize: vertical; 
+            min-height: 200px; 
+            font-size: 16px; 
+            transition: border-color 0.3s;
+        }
+        textarea:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+
+        /* Button Styling */
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        button, a.button { 
+            background-color: #007bff; 
+            color: white; 
+            padding: 12px 20px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-size: 18px; 
+            font-weight: 500;
+            width: 100%; 
+            text-align: center;
+            text-decoration: none;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        button:hover, a.button:hover { 
+            background-color: #0056b3; 
+            transform: translateY(-1px);
+        }
+        button:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+        }
+
+        /* Result Display Area */
+        .report-section {
+            margin-top: 40px;
+            border-top: 1px solid #e9ecef;
+            padding-top: 20px;
+            text-align: left;
+        }
+        .result-box {
+            padding: 25px; 
+            border-radius: 10px; 
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .result-text { 
+            font-size: 2.5em; 
+            font-weight: 700; 
+            margin-bottom: 15px;
+        }
+        .real { background-color: #e6f7ff; color: #007bff; border: 2px solid #007bff; }
+        .fake { background-color: #fff0f0; color: #dc3545; border: 2px solid #dc3545; }
+
+        /* Confidence Meter (Probability Bar) */
+        .confidence-meter {
+            width: 100%;
+            height: 30px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+        .confidence-bar {
+            height: 100%;
+            transition: width 0.5s ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            color: white;
+            font-size: 0.9em;
+        }
+        .confidence-bar-real { background-color: #28a745; } /* Green for Real */
+        .confidence-bar-fake { background-color: #dc3545; } /* Red for Fake */
+
+        /* Evidence Report */
+        .evidence-card {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 5px solid #007bff;
+        }
+        .evidence-card h4 {
+            color: #007bff;
+            margin-top: 0;
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+        .evidence-card p {
+            margin: 5px 0;
+        }
+        .evidence-card a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        .evidence-card a:hover {
+            text-decoration: underline;
+        }
+
+        /* Original Text Display */
+        .original-text {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #495057;
+            text-align: left;
+            max-height: 120px;
+            overflow: auto;
+            padding: 10px;
+            background-color: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>News Authenticity Checker</h1>
+        <p class="subtitle">Enter the text below. Optimized LinearSVC Model (Accuracy: 99.79%)</p>
+        
+        <form method="POST" onsubmit="showLoading()">
+            <textarea name="news_article" id="news_article" placeholder="Paste the full news article text here for analysis..." required>{{ user_input if user_input }}</textarea>
+            
+            <div class="button-group">
+                <button type="submit" id="check_button">
+                    Check Authenticity
+                </button>
+                <a href="/" class="button" style="background-color: #6c757d; width: 40%;">Analyze Another</a>
+            </div>
+        </form>
+
+        {% if result_text %}
+            <div class="report-section">
+                <div class="result-box {{ result_class }}">
+                    <div class="result-text">{{ result_text }}</div>
+
+                    {% set confidence_bar_class = 'confidence-bar-real' if result_class == 'real' else 'confidence-bar-fake' %}
+                    {% set confidence_width = confidence_data.percent | int %}
+                    <div class="confidence-meter">
+                        <div class="confidence-bar {{ confidence_bar_class }}" style="width: {{ confidence_width }}%;">
+                            Confidence: {{ confidence_data.percent }}%
+                        </div>
+                    </div>
+                </div>
+
+                <h2>Fake News Evidence Report</h2>
+                <div class="evidence-card">
+                    <h4>Auto Explainer</h4>
+                    <p>{{ confidence_data.explanation }}</p>
+
+                    <h4>Confidence Details</h4>
+                    <p><strong>Predicted Class Confidence:</strong> {{ confidence_data.percent }}%</p>
+                    <p><strong>Raw Decision Score:</strong> {{ confidence_data.raw_score }} (Value above 0 is Real, below 0 is Fake)</p>
+
+                    <h4>Source Link Analysis (Simulated)</h4>
+                    <p>Verify external sources for this news article:</p>
+                    <p><a href="{{ confidence_data.search_link }}" target="_blank">Search Article on Google</a></p>
+                    <p style="font-size: 0.8em; color: #7f8c8d;">(This link searches the first 10 words of the article for verification.)</p>
+                </div>
+
+                <h4>Submitted Article Text</h4>
+                <div class="original-text">
+                    {{ user_input }}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function showLoading() {
+            var button = document.getElementById('check_button');
+            var textarea = document.getElementById('news_article');
+            
+            if (textarea.value.trim() !== "") {
+                button.disabled = true;
+                button.innerHTML = 'Analyzing... Please wait'; 
+            }
+        }
+    </script>
+</body>
+</html>
